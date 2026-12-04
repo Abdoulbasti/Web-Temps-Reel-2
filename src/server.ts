@@ -24,7 +24,7 @@ type ServerEvents = {
   "room:list": (rooms: string[]) => void;
   "room:joined": (room: string) => void;
   "room:members": (pseudos: string[]) => void;
-  "poll:opened": (results: PollResults) => void;
+  "poll:opened": (results: PollResults, choice?: string) => void;
   "poll:results": (results: PollResults) => void;
   "poll:closed": (results: PollResults) => void;
 };
@@ -160,10 +160,16 @@ function addVote(participant: Participant, request: unknown): PollResponse {
 
 io.use((socket, next) => {
   const pseudo: unknown = socket.handshake.auth.pseudo;
+  const previousId: unknown = socket.handshake.auth.previousId;
 
   if (typeof pseudo !== "string" || pseudo.trim() === "") {
     next(new Error("Le pseudo est obligatoire"));
     return;
+  }
+
+  if (typeof previousId === "string") {
+    const previous = io.sockets.sockets.get(previousId);
+    if (previous?.data.pseudo === pseudo.trim()) previous.disconnect(true);
   }
 
   if (participants.has(pseudo.trim())) {
@@ -190,7 +196,10 @@ io.on("connection", (socket) => {
     socket.emit("room:joined", room);
 
     const poll = polls.find((poll) => poll.room === room && poll.open);
-    if (poll) socket.emit("poll:opened", getResults(poll));
+    if (poll) {
+      const vote = votes.find((vote) => vote.pollId === poll.id && vote.pseudo === pseudo);
+      socket.emit("poll:opened", getResults(poll), vote?.choice);
+    }
 
     if (previous) sendMembers(previous);
     sendMembers(room);

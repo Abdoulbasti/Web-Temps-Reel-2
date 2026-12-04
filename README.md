@@ -15,7 +15,7 @@ Token de test de l'animateur : `animateur-test`
 
 | Nom | Sens | Données |
 | --- | --- | --- |
-| `connection` | client → serveur | `auth: { pseudo: string }` |
+| `connection` | client → serveur | `auth: { pseudo: string, previousId?: string }` (`previousId` : ancien `socket.id` après une coupure) |
 | `connection` sur `/animateur` | client → serveur | `auth: { token: string }` |
 | `connect_error` | serveur → client | `{ message: string }` (raison du refus) |
 | `room:list` | serveur → client | `string[]` (salles du salon) |
@@ -24,7 +24,9 @@ Token de test de l'animateur : `animateur-test`
 | `room:members` | serveur → client | `string[]` (pseudos présents dans la salle) |
 | `poll:open` sur `/animateur` | client → serveur | `{ room: string, question: string, choices: string[] }`, réponse : `{ ok: boolean, error?: string }` |
 | `poll:close` sur `/animateur` | client → serveur | `string` (salle), réponse : `{ ok: boolean, error?: string }` |
-| `poll:opened` | serveur → client | `{ pollId: number, room: string, question: string, results: { choice: string, votes: number }[] }` |
+| `poll:opened` | serveur → client | `{ pollId: number, room: string, question: string, results: { choice: string, votes: number }[] }`, puis `string` (choix déjà voté, facultatif) |
 | `poll:closed` | serveur → client | `{ pollId: number, room: string, question: string, results: { choice: string, votes: number }[] }` |
 | `poll:vote` | client → serveur | `{ pollId: number, choice: string }`, réponse : `{ ok: boolean, error?: string }` |
 | `poll:results` (aussi sur `/animateur`) | serveur → client | `{ pollId: number, room: string, question: string, results: { choice: string, votes: number }[] }` |
+
+https://github.com/Abdoulbasti/Web-Temps-Reel-2

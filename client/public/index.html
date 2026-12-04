@@ -27,6 +27,8 @@
       const presents = document.getElementById("presents");
       const resultats = document.getElementById("resultats");
 
+      let salleActuelle = null;
+
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         socket.auth = { pseudo: pseudo.value };
@@ -36,11 +38,16 @@
       socket.on("connect", () => {
         form.hidden = true;
         erreur.textContent = "";
+        socket.auth.previousId = socket.id;
+        if (salleActuelle) socket.emit("room:join", salleActuelle);
       });
 
       socket.on("connect_error", (err) => {
-        form.hidden = false;
         erreur.textContent = err.message;
+        if (socket.active) return;
+
+        form.hidden = false;
+        salleActuelle = null;
         salles.replaceChildren();
         salle.textContent = "";
         presents.replaceChildren();
@@ -62,6 +69,7 @@
       });
 
       socket.on("room:joined", (room) => {
+        salleActuelle = room;
         salle.textContent = `Vous êtes dans : ${room}`;
         resultats.replaceChildren();
       });
@@ -84,10 +92,11 @@
         resultats.replaceChildren(titre, creerListe(results));
       }
 
-      socket.on("poll:opened", ({ pollId, question, results }) => {
+      socket.on("poll:opened", ({ pollId, question, results }, choixVote) => {
         afficherResultats(`Sondage : ${question}`, results);
 
         const reponse = document.createElement("p");
+        if (choixVote) reponse.textContent = `Vous avez voté : ${choixVote}`;
         const boutons = results.map(({ choice }) => {
           const bouton = document.createElement("button");
           bouton.textContent = `Voter ${choice}`;
