@@ -22,6 +22,7 @@
       <button>Ouvrir le sondage</button>
       <button id="cloture" type="button">Clôturer le sondage</button>
       <p id="reponse"></p>
+      <div id="resultats"></div>
     </form>
     <script src="/socket.io/socket.io.js"></script>
     <script>
@@ -35,6 +36,8 @@
       const choix = [...document.querySelectorAll(".choix")];
       const cloture = document.getElementById("cloture");
       const reponse = document.getElementById("reponse");
+      const resultats = document.getElementById("resultats");
+      const blocs = new Map();
 
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -66,8 +69,28 @@
           choices: choix.map((champ) => champ.value).filter((valeur) => valeur.trim()),
         };
         socket.emit("poll:open", request, ({ ok, error }) => {
+          if (ok) blocs.get(request.room)?.replaceChildren();
           reponse.textContent = ok ? `Sondage ouvert dans : ${request.room}` : error;
         });
+      });
+
+      socket.on("poll:results", ({ room, question, results }) => {
+        if (!blocs.has(room)) {
+          blocs.set(room, document.createElement("section"));
+          resultats.append(blocs.get(room));
+        }
+
+        const titre = document.createElement("h2");
+        titre.textContent = `${room} : ${question}`;
+        const liste = document.createElement("ul");
+        liste.append(
+          ...results.map(({ choice, votes }) => {
+            const ligne = document.createElement("li");
+            ligne.textContent = `${choice} : ${votes}`;
+            return ligne;
+          })
+        );
+        blocs.get(room).replaceChildren(titre, liste);
       });
 
       cloture.addEventListener("click", () => {

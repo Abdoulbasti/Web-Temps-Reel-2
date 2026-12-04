@@ -8,6 +8,7 @@ type VoteRequest = Pick<Vote, "pollId" | "choice">;
 type PollResponse = { ok: boolean; error?: string };
 type PollResults = {
   pollId: number;
+  room: string;
   question: string;
   results: { choice: string; votes: number }[];
 };
@@ -24,6 +25,7 @@ type ServerEvents = {
   "room:joined": (room: string) => void;
   "room:members": (pseudos: string[]) => void;
   "poll:opened": (results: PollResults) => void;
+  "poll:results": (results: PollResults) => void;
   "poll:closed": (results: PollResults) => void;
 };
 
@@ -98,6 +100,7 @@ function getResults(poll: Poll): PollResults {
 
   return {
     pollId: poll.id,
+    room: poll.room,
     question: poll.question,
     results: poll.choices.map((choice) => ({
       choice,
@@ -148,6 +151,10 @@ function addVote(participant: Participant, request: unknown): PollResponse {
   }
 
   votes.push({ pollId, pseudo, choice });
+
+  const results = getResults(poll);
+  io.to(poll.room).emit("poll:results", results);
+  animateurs.emit("poll:results", results);
   return { ok: true };
 }
 
