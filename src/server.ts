@@ -3,11 +3,21 @@ import express from "express";
 import { Server } from "socket.io";
 import type { Participant } from "./types";
 
+type ClientEvents = {
+  "room:join": (room: string) => void;
+};
+
+type ServerEvents = {
+  "room:list": (rooms: string[]) => void;
+  "room:joined": (room: string) => void;
+};
+
 const PORT = 3000;
+const ROOMS = ["Salle A", "Salle B", "Salle C"];
 
 const app = express();
 const httpServer = createServer(app);
-const io = new Server<{}, {}, {}, Participant>(httpServer, {
+const io = new Server<ClientEvents, ServerEvents, {}, Participant>(httpServer, {
   transports: ["websocket"],
 });
 
@@ -33,6 +43,16 @@ io.use((socket, next) => {
 io.on("connection", (socket) => {
   const { pseudo } = socket.data;
   participants.set(pseudo, socket.data);
+  socket.emit("room:list", ROOMS);
+
+  socket.on("room:join", (room) => {
+    if (!ROOMS.includes(room)) return;
+
+    if (socket.data.room) socket.leave(socket.data.room);
+    socket.join(room);
+    socket.data.room = room;
+    socket.emit("room:joined", room);
+  });
 
   socket.on("disconnect", () => {
     participants.delete(pseudo);

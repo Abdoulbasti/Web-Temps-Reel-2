@@ -12,12 +12,16 @@
       <button>Se connecter</button>
     </form>
     <p id="erreur"></p>
+    <div id="salles"></div>
+    <p id="salle"></p>
     <script src="/socket.io/socket.io.js"></script>
     <script>
       const socket = io({ transports: ["websocket"], autoConnect: false });
       const form = document.getElementById("connexion");
       const pseudo = document.getElementById("pseudo");
       const erreur = document.getElementById("erreur");
+      const salles = document.getElementById("salles");
+      const salle = document.getElementById("salle");
 
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -33,6 +37,24 @@
       socket.on("connect_error", (err) => {
         form.hidden = false;
         erreur.textContent = err.message;
+        salles.replaceChildren();
+        salle.textContent = "";
+      });
+
+      socket.on("room:list", (rooms) => {
+        salle.textContent = "";
+        salles.replaceChildren(
+          ...rooms.map((room) => {
+            const bouton = document.createElement("button");
+            bouton.textContent = room;
+            bouton.addEventListener("click", () => socket.emit("room:join", room));
+            return bouton;
+          })
+        );
+      });
+
+      socket.on("room:joined", (room) => {
+        salle.textContent = `Vous êtes dans : ${room}`;
       });
     </script>
   </body>
