@@ -14,6 +14,7 @@ type ServerEvents = {
 };
 
 const PORT = 3000;
+const ANIMATEUR_TOKEN = process.env.ANIMATEUR_TOKEN;
 const ROOMS = ["Salle A", "Salle B", "Salle C"];
 
 const app = express();
@@ -71,6 +72,17 @@ io.on("connection", (socket) => {
     participants.delete(pseudo);
     if (socket.data.room) sendMembers(socket.data.room);
   });
+});
+
+io.of("/animateur").use((socket, next) => {
+  const token: unknown = socket.handshake.auth.token;
+
+  if (!ANIMATEUR_TOKEN || token !== ANIMATEUR_TOKEN) {
+    next(new Error("Token invalide"));
+    return;
+  }
+
+  next();
 });
 
 httpServer.listen(PORT, () => {

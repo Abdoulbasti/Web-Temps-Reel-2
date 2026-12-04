@@ -16,6 +16,7 @@ Token de test de l'animateur : `animateur-test`
 | Nom | Sens | Données |
 | --- | --- | --- |
 | `connection` | client → serveur | `auth: { pseudo: string }` |
+| `connection` sur `/animateur` | client → serveur | `auth: { token: string }` |
 | `connect_error` | serveur → client | `{ message: string }` (raison du refus) |
 | `room:list` | serveur → client | `string[]` (salles du salon) |
 | `room:join` | client → serveur | `string` (salle à rejoindre) |

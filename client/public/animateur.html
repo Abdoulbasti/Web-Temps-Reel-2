@@ -7,9 +7,33 @@
   </head>
   <body>
     <h1>Animateur</h1>
+    <form id="connexion">
+      <input id="token" type="password" placeholder="Token" />
+      <button>Se connecter</button>
+    </form>
+    <p id="erreur"></p>
     <script src="/socket.io/socket.io.js"></script>
     <script>
-      const socket = io({ transports: ["websocket"] });
+      const socket = io("/animateur", { transports: ["websocket"], autoConnect: false });
+      const form = document.getElementById("connexion");
+      const token = document.getElementById("token");
+      const erreur = document.getElementById("erreur");
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        socket.auth = { token: token.value };
+        socket.connect();
+      });
+
+      socket.on("connect", () => {
+        form.hidden = true;
+        erreur.textContent = "";
+      });
+
+      socket.on("connect_error", (err) => {
+        form.hidden = false;
+        erreur.textContent = err.message;
+      });
     </script>
   </body>
 </html>
