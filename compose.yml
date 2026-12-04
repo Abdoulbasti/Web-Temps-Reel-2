@@ -1,0 +1,16 @@
+services:
+  server:
+    build: .
+    environment:
+      ANIMATEUR_TOKEN: ${ANIMATEUR_TOKEN:-animateur-test}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  client:
+    build: ./client
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - server
+    restart: unless-stopped
