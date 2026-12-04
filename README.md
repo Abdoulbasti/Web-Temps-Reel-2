@@ -22,3 +22,4 @@ Token de test de l'animateur : `animateur-test`
 | `room:join` | client → serveur | `string` (salle à rejoindre) |
 | `room:joined` | serveur → client | `string` (salle rejointe) |
 | `room:members` | serveur → client | `string[]` (pseudos présents dans la salle) |
+| `poll:open` sur `/animateur` | client → serveur | `{ room: string, question: string, choices: string[] }`, réponse : `{ ok: boolean, error?: string }` |

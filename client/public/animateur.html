@@ -12,12 +12,27 @@
       <button>Se connecter</button>
     </form>
     <p id="erreur"></p>
+    <form id="sondage" hidden>
+      <select id="salle"></select>
+      <input id="question" placeholder="Question" />
+      <input class="choix" placeholder="Choix 1" />
+      <input class="choix" placeholder="Choix 2" />
+      <input class="choix" placeholder="Choix 3 (facultatif)" />
+      <input class="choix" placeholder="Choix 4 (facultatif)" />
+      <button>Ouvrir le sondage</button>
+      <p id="reponse"></p>
+    </form>
     <script src="/socket.io/socket.io.js"></script>
     <script>
       const socket = io("/animateur", { transports: ["websocket"], autoConnect: false });
       const form = document.getElementById("connexion");
       const token = document.getElementById("token");
       const erreur = document.getElementById("erreur");
+      const sondage = document.getElementById("sondage");
+      const salle = document.getElementById("salle");
+      const question = document.getElementById("question");
+      const choix = [...document.querySelectorAll(".choix")];
+      const reponse = document.getElementById("reponse");
 
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -27,12 +42,30 @@
 
       socket.on("connect", () => {
         form.hidden = true;
+        sondage.hidden = false;
         erreur.textContent = "";
       });
 
       socket.on("connect_error", (err) => {
         form.hidden = false;
+        sondage.hidden = true;
         erreur.textContent = err.message;
+      });
+
+      socket.on("room:list", (rooms) => {
+        salle.replaceChildren(...rooms.map((room) => new Option(room)));
+      });
+
+      sondage.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const request = {
+          room: salle.value,
+          question: question.value,
+          choices: choix.map((champ) => champ.value).filter((valeur) => valeur.trim()),
+        };
+        socket.emit("poll:open", request, ({ ok, error }) => {
+          reponse.textContent = ok ? `Sondage ouvert dans : ${request.room}` : error;
+        });
       });
     </script>
   </body>
