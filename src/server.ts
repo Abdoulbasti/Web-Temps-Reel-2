@@ -10,6 +10,7 @@ type ClientEvents = {
 type ServerEvents = {
   "room:list": (rooms: string[]) => void;
   "room:joined": (room: string) => void;
+  "room:members": (pseudos: string[]) => void;
 };
 
 const PORT = 3000;
@@ -22,6 +23,14 @@ const io = new Server<ClientEvents, ServerEvents, {}, Participant>(httpServer, {
 });
 
 const participants = new Map<string, Participant>();
+
+function sendMembers(room: string) {
+  const pseudos = [...participants.values()]
+    .filter((participant) => participant.room === room)
+    .map((participant) => participant.pseudo);
+
+  io.to(room).emit("room:members", pseudos);
+}
 
 io.use((socket, next) => {
   const pseudo: unknown = socket.handshake.auth.pseudo;
@@ -46,16 +55,21 @@ io.on("connection", (socket) => {
   socket.emit("room:list", ROOMS);
 
   socket.on("room:join", (room) => {
-    if (!ROOMS.includes(room)) return;
+    const previous = socket.data.room;
+    if (!ROOMS.includes(room) || room === previous) return;
 
-    if (socket.data.room) socket.leave(socket.data.room);
+    if (previous) socket.leave(previous);
     socket.join(room);
     socket.data.room = room;
     socket.emit("room:joined", room);
+
+    if (previous) sendMembers(previous);
+    sendMembers(room);
   });
 
   socket.on("disconnect", () => {
     participants.delete(pseudo);
+    if (socket.data.room) sendMembers(socket.data.room);
   });
 });
 

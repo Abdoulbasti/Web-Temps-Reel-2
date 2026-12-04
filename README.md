@@ -20,3 +20,4 @@ Token de test de l'animateur : `animateur-test`
 | `room:list` | serveur → client | `string[]` (salles du salon) |
 | `room:join` | client → serveur | `string` (salle à rejoindre) |
 | `room:joined` | serveur → client | `string` (salle rejointe) |
+| `room:members` | serveur → client | `string[]` (pseudos présents dans la salle) |
