@@ -66,9 +66,9 @@
         resultats.replaceChildren();
       });
 
-      socket.on("poll:closed", ({ question, results }) => {
+      function afficherResultats(texte, results) {
         const titre = document.createElement("h2");
-        titre.textContent = `Résultats finaux : ${question}`;
+        titre.textContent = texte;
         const liste = document.createElement("ul");
         liste.append(
           ...results.map(({ choice, votes }) => {
@@ -78,6 +78,14 @@
           })
         );
         resultats.replaceChildren(titre, liste);
+      }
+
+      socket.on("poll:opened", ({ question, results }) => {
+        afficherResultats(`Sondage : ${question}`, results);
+      });
+
+      socket.on("poll:closed", ({ question, results }) => {
+        afficherResultats(`Résultats finaux : ${question}`, results);
       });
 
       socket.on("room:members", (pseudos) => {

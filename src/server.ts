@@ -20,6 +20,7 @@ type ServerEvents = {
   "room:list": (rooms: string[]) => void;
   "room:joined": (room: string) => void;
   "room:members": (pseudos: string[]) => void;
+  "poll:opened": (results: PollResults) => void;
   "poll:closed": (results: PollResults) => void;
 };
 
@@ -83,7 +84,9 @@ function openPoll(request: unknown): PollResponse {
     return { ok: false, error: "Un sondage est déjà ouvert dans cette salle" };
   }
 
-  polls.push({ id: polls.length + 1, room, question, choices, open: true });
+  const poll: Poll = { id: polls.length + 1, room, question, choices, open: true };
+  polls.push(poll);
+  io.to(room).emit("poll:opened", getResults(poll));
   return { ok: true };
 }
 
@@ -140,6 +143,9 @@ io.on("connection", (socket) => {
     socket.join(room);
     socket.data.room = room;
     socket.emit("room:joined", room);
+
+    const poll = polls.find((poll) => poll.room === room && poll.open);
+    if (poll) socket.emit("poll:opened", getResults(poll));
 
     if (previous) sendMembers(previous);
     sendMembers(room);
