@@ -4,8 +4,10 @@ import { Server } from "socket.io";
 import type { Participant, Poll, Vote } from "./types";
 
 type PollRequest = Pick<Poll, "room" | "question" | "choices">;
+type VoteRequest = Pick<Vote, "pollId" | "choice">;
 type PollResponse = { ok: boolean; error?: string };
 type PollResults = {
+  pollId: number;
   question: string;
   results: { choice: string; votes: number }[];
 };
@@ -13,6 +15,7 @@ type PollResults = {
 type ClientEvents = {
   "room:join": (room: string) => void;
   "poll:open": (request: unknown, reply: (response: PollResponse) => void) => void;
+  "poll:vote": (request: unknown, reply: (response: PollResponse) => void) => void;
   "poll:close": (room: string, reply: (response: PollResponse) => void) => void;
 };
 
@@ -94,6 +97,7 @@ function getResults(poll: Poll): PollResults {
   const pollVotes = votes.filter((vote) => vote.pollId === poll.id);
 
   return {
+    pollId: poll.id,
     question: poll.question,
     results: poll.choices.map((choice) => ({
       choice,
@@ -110,6 +114,40 @@ function closePoll(room: string): PollResponse {
 
   poll.open = false;
   io.to(room).emit("poll:closed", getResults(poll));
+  return { ok: true };
+}
+
+function isVoteRequest(value: unknown): value is VoteRequest {
+  if (typeof value !== "object" || value === null) return false;
+
+  const { pollId, choice } = value as Record<string, unknown>;
+  return typeof pollId === "number" && typeof choice === "string";
+}
+
+function addVote(participant: Participant, request: unknown): PollResponse {
+  if (!isVoteRequest(request)) return { ok: false, error: "Vote invalide" };
+
+  const { pollId, choice } = request;
+  const { pseudo, room } = participant;
+  const poll = polls.find((poll) => poll.id === pollId);
+
+  if (!poll) {
+    return { ok: false, error: "Ce sondage n'existe pas" };
+  }
+  if (poll.room !== room) {
+    return { ok: false, error: "Vous n'êtes pas dans la salle de ce sondage" };
+  }
+  if (!poll.open) {
+    return { ok: false, error: "Ce sondage est clos" };
+  }
+  if (!poll.choices.includes(choice)) {
+    return { ok: false, error: "Ce choix n'existe pas" };
+  }
+  if (votes.some((vote) => vote.pollId === pollId && vote.pseudo === pseudo)) {
+    return { ok: false, error: "Vous avez déjà voté" };
+  }
+
+  votes.push({ pollId, pseudo, choice });
   return { ok: true };
 }
 
@@ -149,6 +187,10 @@ io.on("connection", (socket) => {
 
     if (previous) sendMembers(previous);
     sendMembers(room);
+  });
+
+  socket.on("poll:vote", (request, reply) => {
+    if (typeof reply === "function") reply(addVote(socket.data, request));
   });
 
   socket.on("disconnect", () => {

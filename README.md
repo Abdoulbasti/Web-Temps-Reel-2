@@ -24,5 +24,6 @@ Token de test de l'animateur : `animateur-test`
 | `room:members` | serveur → client | `string[]` (pseudos présents dans la salle) |
 | `poll:open` sur `/animateur` | client → serveur | `{ room: string, question: string, choices: string[] }`, réponse : `{ ok: boolean, error?: string }` |
 | `poll:close` sur `/animateur` | client → serveur | `string` (salle), réponse : `{ ok: boolean, error?: string }` |
-| `poll:opened` | serveur → client | `{ question: string, results: { choice: string, votes: number }[] }` |
-| `poll:closed` | serveur → client | `{ question: string, results: { choice: string, votes: number }[] }` |
+| `poll:opened` | serveur → client | `{ pollId: number, question: string, results: { choice: string, votes: number }[] }` |
+| `poll:closed` | serveur → client | `{ pollId: number, question: string, results: { choice: string, votes: number }[] }` |
+| `poll:vote` | client → serveur | `{ pollId: number, choice: string }`, réponse : `{ ok: boolean, error?: string }` |

@@ -80,8 +80,21 @@
         resultats.replaceChildren(titre, liste);
       }
 
-      socket.on("poll:opened", ({ question, results }) => {
+      socket.on("poll:opened", ({ pollId, question, results }) => {
         afficherResultats(`Sondage : ${question}`, results);
+
+        const reponse = document.createElement("p");
+        const boutons = results.map(({ choice }) => {
+          const bouton = document.createElement("button");
+          bouton.textContent = `Voter ${choice}`;
+          bouton.addEventListener("click", () => {
+            socket.emit("poll:vote", { pollId, choice }, ({ ok, error }) => {
+              reponse.textContent = ok ? "Vote accepté" : error;
+            });
+          });
+          return bouton;
+        });
+        resultats.append(...boutons, reponse);
       });
 
       socket.on("poll:closed", ({ question, results }) => {
