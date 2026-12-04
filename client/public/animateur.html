@@ -20,6 +20,7 @@
       <input class="choix" placeholder="Choix 3 (facultatif)" />
       <input class="choix" placeholder="Choix 4 (facultatif)" />
       <button>Ouvrir le sondage</button>
+      <button id="cloture" type="button">Clôturer le sondage</button>
       <p id="reponse"></p>
     </form>
     <script src="/socket.io/socket.io.js"></script>
@@ -32,6 +33,7 @@
       const salle = document.getElementById("salle");
       const question = document.getElementById("question");
       const choix = [...document.querySelectorAll(".choix")];
+      const cloture = document.getElementById("cloture");
       const reponse = document.getElementById("reponse");
 
       form.addEventListener("submit", (event) => {
@@ -65,6 +67,13 @@
         };
         socket.emit("poll:open", request, ({ ok, error }) => {
           reponse.textContent = ok ? `Sondage ouvert dans : ${request.room}` : error;
+        });
+      });
+
+      cloture.addEventListener("click", () => {
+        const room = salle.value;
+        socket.emit("poll:close", room, ({ ok, error }) => {
+          reponse.textContent = ok ? `Sondage clos dans : ${room}` : error;
         });
       });
     </script>

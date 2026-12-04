@@ -1,20 +1,26 @@
 import { createServer } from "node:http";
 import express from "express";
 import { Server } from "socket.io";
-import type { Participant, Poll } from "./types";
+import type { Participant, Poll, Vote } from "./types";
 
 type PollRequest = Pick<Poll, "room" | "question" | "choices">;
 type PollResponse = { ok: boolean; error?: string };
+type PollResults = {
+  question: string;
+  results: { choice: string; votes: number }[];
+};
 
 type ClientEvents = {
   "room:join": (room: string) => void;
   "poll:open": (request: unknown, reply: (response: PollResponse) => void) => void;
+  "poll:close": (room: string, reply: (response: PollResponse) => void) => void;
 };
 
 type ServerEvents = {
   "room:list": (rooms: string[]) => void;
   "room:joined": (room: string) => void;
   "room:members": (pseudos: string[]) => void;
+  "poll:closed": (results: PollResults) => void;
 };
 
 const PORT = 3000;
@@ -29,6 +35,7 @@ const io = new Server<ClientEvents, ServerEvents, {}, Participant>(httpServer, {
 
 const participants = new Map<string, Participant>();
 const polls: Poll[] = [];
+const votes: Vote[] = [];
 
 function sendMembers(room: string) {
   const pseudos = [...participants.values()]
@@ -77,6 +84,29 @@ function openPoll(request: unknown): PollResponse {
   }
 
   polls.push({ id: polls.length + 1, room, question, choices, open: true });
+  return { ok: true };
+}
+
+function getResults(poll: Poll): PollResults {
+  const pollVotes = votes.filter((vote) => vote.pollId === poll.id);
+
+  return {
+    question: poll.question,
+    results: poll.choices.map((choice) => ({
+      choice,
+      votes: pollVotes.filter((vote) => vote.choice === choice).length,
+    })),
+  };
+}
+
+function closePoll(room: string): PollResponse {
+  const poll = polls.find((poll) => poll.room === room && poll.open);
+  if (!poll) {
+    return { ok: false, error: "Aucun sondage ouvert dans cette salle" };
+  }
+
+  poll.open = false;
+  io.to(room).emit("poll:closed", getResults(poll));
   return { ok: true };
 }
 
@@ -139,6 +169,10 @@ animateurs.on("connection", (socket) => {
 
   socket.on("poll:open", (request, reply) => {
     if (typeof reply === "function") reply(openPoll(request));
+  });
+
+  socket.on("poll:close", (room, reply) => {
+    if (typeof reply === "function") reply(closePoll(room));
   });
 });
 

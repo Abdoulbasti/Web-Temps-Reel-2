@@ -15,6 +15,7 @@
     <div id="salles"></div>
     <p id="salle"></p>
     <ul id="presents"></ul>
+    <div id="resultats"></div>
     <script src="/socket.io/socket.io.js"></script>
     <script>
       const socket = io({ transports: ["websocket"], autoConnect: false });
@@ -24,6 +25,7 @@
       const salles = document.getElementById("salles");
       const salle = document.getElementById("salle");
       const presents = document.getElementById("presents");
+      const resultats = document.getElementById("resultats");
 
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -42,11 +44,13 @@
         salles.replaceChildren();
         salle.textContent = "";
         presents.replaceChildren();
+        resultats.replaceChildren();
       });
 
       socket.on("room:list", (rooms) => {
         salle.textContent = "";
         presents.replaceChildren();
+        resultats.replaceChildren();
         salles.replaceChildren(
           ...rooms.map((room) => {
             const bouton = document.createElement("button");
@@ -59,6 +63,21 @@
 
       socket.on("room:joined", (room) => {
         salle.textContent = `Vous êtes dans : ${room}`;
+        resultats.replaceChildren();
+      });
+
+      socket.on("poll:closed", ({ question, results }) => {
+        const titre = document.createElement("h2");
+        titre.textContent = `Résultats finaux : ${question}`;
+        const liste = document.createElement("ul");
+        liste.append(
+          ...results.map(({ choice, votes }) => {
+            const ligne = document.createElement("li");
+            ligne.textContent = `${choice} : ${votes}`;
+            return ligne;
+          })
+        );
+        resultats.replaceChildren(titre, liste);
       });
 
       socket.on("room:members", (pseudos) => {
